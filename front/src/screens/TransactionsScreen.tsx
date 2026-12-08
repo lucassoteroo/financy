@@ -4,13 +4,15 @@ import TransactionModal from "../components/TransactionModal";
 import { CategoryBadge, CategoryIcon, formatCurrency } from "../components/DashboardElements";
 import { Icon } from "../components/Icon";
 import { formatTransactionDate, getTransactionCategory, type Transaction, type TransactionCategory } from "../data/transactions";
+import { getRequestErrorMessage, type TransactionInput } from "../services/graphql";
 
 interface TransactionsScreenProps {
   onLogout: () => void;
   onNavigate: (page: AppPage) => void;
   transactions: Transaction[];
   categories: TransactionCategory[];
-  onTransactionsChange: (transactions: Transaction[]) => void;
+  onSaveTransaction: (transaction: TransactionInput, id?: string) => Promise<void>;
+  onDeleteTransaction: (transactionId: string) => Promise<void>;
   initiallyOpen: boolean;
   profileName: string;
 }
@@ -25,20 +27,21 @@ function formatMonth(month: string) {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-function TransactionsScreen({ onLogout, onNavigate, transactions, categories, onTransactionsChange, initiallyOpen, profileName }: TransactionsScreenProps) {
+function TransactionsScreen({ onLogout, onNavigate, transactions, categories, onSaveTransaction, onDeleteTransaction, initiallyOpen, profileName }: TransactionsScreenProps) {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const [monthFilter, setMonthFilter] = useState("2025-11");
+  const [monthFilter, setMonthFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(initiallyOpen);
   const [editingTransaction, setEditingTransaction] = useState<Transaction>();
+  const [feedbackMessage, setFeedbackMessage] = useState("");
 
   const availableMonths = [...new Set(transactions.map((transaction) => transaction.date.slice(0, 7)))].sort().reverse();
   const filteredTransactions = transactions
     .filter((transaction) => transaction.description.toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR")))
     .filter((transaction) => typeFilter === "all" || (typeFilter === "income" ? transaction.amount > 0 : transaction.amount < 0))
-    .filter((transaction) => categoryFilter === "all" || transaction.category === categoryFilter)
+    .filter((transaction) => categoryFilter === "all" || transaction.categoryId === categoryFilter)
     .filter((transaction) => monthFilter === "all" || transaction.date.startsWith(monthFilter))
     .sort((first, second) => second.date.localeCompare(first.date));
   const pageCount = Math.max(1, Math.ceil(filteredTransactions.length / pageSize));
@@ -55,11 +58,8 @@ function TransactionsScreen({ onLogout, onNavigate, transactions, categories, on
     setIsModalOpen(true);
   }
 
-  function saveTransaction(transaction: Transaction) {
-    const alreadyExists = transactions.some((existingTransaction) => existingTransaction.id === transaction.id);
-    onTransactionsChange(alreadyExists
-      ? transactions.map((existingTransaction) => existingTransaction.id === transaction.id ? transaction : existingTransaction)
-      : [...transactions, transaction]);
+  async function saveTransaction(transaction: TransactionInput) {
+    await onSaveTransaction(transaction, editingTransaction?.id);
     setSearch("");
     setTypeFilter("all");
     setCategoryFilter("all");
@@ -68,9 +68,14 @@ function TransactionsScreen({ onLogout, onNavigate, transactions, categories, on
     setIsModalOpen(false);
   }
 
-  function deleteTransaction(transaction: Transaction) {
+  async function deleteTransaction(transaction: Transaction) {
     if (window.confirm(`Excluir a transação "${transaction.description}"?`)) {
-      onTransactionsChange(transactions.filter((existingTransaction) => existingTransaction.id !== transaction.id));
+      try {
+        await onDeleteTransaction(transaction.id);
+        setFeedbackMessage("");
+      } catch (error) {
+        setFeedbackMessage(getRequestErrorMessage(error));
+      }
     }
   }
 
@@ -85,14 +90,15 @@ function TransactionsScreen({ onLogout, onNavigate, transactions, categories, on
         <section aria-label="Filtros de transações" className="grid gap-4 rounded-lg border border-[var(--gray-200)] bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-2"><label htmlFor="transaction-search" className="block text-xs font-medium text-[var(--gray-700)]">Buscar</label><div className="relative"><span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gray-400)]"><Icon name="search" /></span><input id="transaction-search" type="search" value={search} onChange={(event) => { setSearch(event.currentTarget.value); setPage(1); }} placeholder="Buscar por descrição" className={`${filterClass} pl-10`} /></div></div>
           <div className="space-y-2"><label htmlFor="transaction-type" className="block text-xs font-medium text-[var(--gray-700)]">Tipo</label><select id="transaction-type" value={typeFilter} onChange={(event) => { setTypeFilter(event.currentTarget.value); setPage(1); }} className={filterClass}><option value="all">Todos</option><option value="income">Entrada</option><option value="expense">Saída</option></select></div>
-          <div className="space-y-2"><label htmlFor="category-filter" className="block text-xs font-medium text-[var(--gray-700)]">Categoria</label><select id="category-filter" value={categoryFilter} onChange={(event) => { setCategoryFilter(event.currentTarget.value); setPage(1); }} className={filterClass}><option value="all">Todas</option>{categories.map((category) => <option key={category.name} value={category.name}>{category.name}</option>)}</select></div>
+          <div className="space-y-2"><label htmlFor="category-filter" className="block text-xs font-medium text-[var(--gray-700)]">Categoria</label><select id="category-filter" value={categoryFilter} onChange={(event) => { setCategoryFilter(event.currentTarget.value); setPage(1); }} className={filterClass}><option value="all">Todas</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
           <div className="space-y-2"><label htmlFor="period-filter" className="block text-xs font-medium text-[var(--gray-700)]">Período</label><select id="period-filter" value={monthFilter} onChange={(event) => { setMonthFilter(event.currentTarget.value); setPage(1); }} className={filterClass}><option value="all">Todos os períodos</option>{!availableMonths.includes(monthFilter) && monthFilter !== "all" && <option value={monthFilter}>{formatMonth(monthFilter)}</option>}{availableMonths.map((month) => <option key={month} value={month}>{formatMonth(month)}</option>)}</select></div>
         </section>
+        {feedbackMessage && <p role="alert" className="mt-6 rounded-md bg-[var(--red-light)] px-4 py-3 text-sm text-[var(--red-dark)]">{feedbackMessage}</p>}
         <section aria-label="Lista de transações" className="mt-6 overflow-hidden rounded-lg border border-[var(--gray-200)] bg-white">
           <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm">
             <thead className="border-b border-[var(--gray-200)] text-xs font-medium uppercase text-[var(--gray-500)]"><tr><th className="px-5 py-4 font-medium">Descrição</th><th className="px-3 py-4 font-medium">Data</th><th className="px-3 py-4 font-medium">Categoria</th><th className="px-3 py-4 font-medium">Tipo</th><th className="px-3 py-4 text-right font-medium">Valor</th><th className="px-5 py-4 text-right font-medium">Ações</th></tr></thead>
             <tbody>{pageTransactions.map((transaction) => {
-              const category = getTransactionCategory(transaction.category, categories);
+              const category = getTransactionCategory(transaction.categoryId, categories);
               return <tr key={transaction.id} className="border-b border-[var(--gray-200)] last:border-b-0">
                 <td className="px-5 py-3"><div className="flex items-center gap-3"><CategoryIcon iconName={category.icon} color={category.color} /><span className="font-medium">{transaction.description}</span></div></td>
                 <td className="whitespace-nowrap px-3 py-3 text-xs text-[var(--gray-500)]">{formatTransactionDate(transaction.date)}</td>
@@ -110,7 +116,7 @@ function TransactionsScreen({ onLogout, onNavigate, transactions, categories, on
           </div>
         </section>
       </main>
-      {isModalOpen && <TransactionModal transaction={editingTransaction} categories={categories} onClose={() => setIsModalOpen(false)} onSave={saveTransaction} />}
+      {isModalOpen && <TransactionModal transaction={editingTransaction} categories={categories} onClose={() => setIsModalOpen(false)} onNavigateToCategories={() => onNavigate("categories")} onSave={saveTransaction} />}
     </div>
   );
 }

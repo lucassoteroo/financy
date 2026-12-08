@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Icon } from "../components/Icon";
+import { getRequestErrorMessage } from "../services/graphql";
 
 const logoUrl = new URL("../assets/financy-logo.svg", import.meta.url).href;
 const inputClass = "h-12 w-full rounded-md border border-[var(--gray-300)] bg-white pl-10 pr-10 text-sm text-[var(--gray-800)] outline-none placeholder:text-[var(--gray-400)] focus:border-[var(--brand-base)] focus:ring-2 focus:ring-[var(--brand-base)]/15";
@@ -35,12 +36,15 @@ function InputField({ label, name, iconName, description, passwordToggle, ...inp
   );
 }
 
-function AuthenticationScreen({ onLogin }: { onLogin: (email: string) => void }) {
+function AuthenticationScreen({ onAuthenticate, initialError }: { onAuthenticate: (email: string, password: string, name?: string) => Promise<void>; initialError?: string }) {
   const [isRegistration, setIsRegistration] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [email, setEmail] = useState(readRememberedEmail);
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
   const [rememberEmail, setRememberEmail] = useState(() => Boolean(readRememberedEmail()));
-  const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [feedbackMessage, setFeedbackMessage] = useState(initialError ?? "");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function switchAuthenticationScreen() {
     setIsRegistration(!isRegistration);
@@ -48,28 +52,26 @@ function AuthenticationScreen({ onLogin }: { onLogin: (email: string) => void })
     setFeedbackMessage("");
   }
 
-  function submitAuthenticationForm(event: React.FormEvent<HTMLFormElement>) {
+  async function submitAuthenticationForm(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (!isRegistration) {
+    setFeedbackMessage("");
+    setIsSubmitting(true);
+    try {
+      await onAuthenticate(email.trim(), password, isRegistration ? name.trim() : undefined);
       try {
-        if (rememberEmail) {
+        if (!isRegistration && rememberEmail) {
           localStorage.setItem("financy-remembered-email", email);
-        } else {
+        } else if (!isRegistration) {
           localStorage.removeItem("financy-remembered-email");
         }
       } catch {
-        setFeedbackMessage("Não foi possível lembrar seu e-mail neste navegador.");
         return;
       }
+    } catch (error) {
+      setFeedbackMessage(getRequestErrorMessage(error));
+    } finally {
+      setIsSubmitting(false);
     }
-
-    if (isRegistration) {
-      setFeedbackMessage("Cadastro simulado com sucesso.");
-      return;
-    }
-
-    onLogin(email.trim());
   }
 
   const passwordToggleLabel = isPasswordVisible ? "Ocultar senha" : "Mostrar senha";
@@ -83,7 +85,7 @@ function AuthenticationScreen({ onLogin }: { onLogin: (email: string) => void })
           <p className="mt-2 text-sm text-[var(--gray-600)]">{isRegistration ? "Comece a controlar suas finanças ainda hoje" : "Entre na sua conta para continuar"}</p>
         </header>
         <form onSubmit={submitAuthenticationForm} className="space-y-5">
-          {isRegistration && <InputField label="Nome completo" name="fullName" iconName="user-round" type="text" placeholder="Seu nome completo" autoComplete="name" />}
+          {isRegistration && <InputField label="Nome completo" name="fullName" iconName="user-round" type="text" placeholder="Seu nome completo" autoComplete="name" maxLength={100} value={name} onChange={(event) => setName(event.currentTarget.value)} />}
           <InputField label="E-mail" name="email" iconName="mail" type="email" placeholder="mail@exemplo.com" autoComplete="email" value={email} onChange={(event) => setEmail(event.currentTarget.value)} />
           <InputField
             label="Senha"
@@ -93,6 +95,8 @@ function AuthenticationScreen({ onLogin }: { onLogin: (email: string) => void })
             placeholder="Digite sua senha"
             autoComplete={isRegistration ? "new-password" : "current-password"}
             minLength={isRegistration ? 8 : undefined}
+            value={password}
+            onChange={(event) => setPassword(event.currentTarget.value)}
             aria-describedby={isRegistration ? "password-description" : undefined}
             description={isRegistration ? "A senha deve ter no mínimo 8 caracteres" : undefined}
             passwordToggle={
@@ -107,17 +111,17 @@ function AuthenticationScreen({ onLogin }: { onLogin: (email: string) => void })
                 <input type="checkbox" checked={rememberEmail} onChange={(event) => setRememberEmail(event.currentTarget.checked)} className="h-4 w-4 accent-[var(--brand-base)]" />
                 Lembrar-me
               </label>
-              <button type="button" className="font-medium text-[var(--brand-base)] hover:underline" onClick={() => setFeedbackMessage("A recuperação de senha estará disponível com a integração do servidor.")}>Recuperar senha</button>
+              <button type="button" className="font-medium text-[var(--brand-base)] hover:underline" onClick={() => setFeedbackMessage("A recuperação de senha ainda não está disponível.")}>Recuperar senha</button>
             </div>
           )}
-          {feedbackMessage && <p role="status" className="text-sm text-[var(--brand-base)]">{feedbackMessage}</p>}
-          <button type="submit" className={`${buttonClass} bg-[var(--brand-base)] text-white hover:bg-[var(--brand-dark)]`}>{isRegistration ? "Cadastrar" : "Entrar"}</button>
+          {feedbackMessage && <p role="alert" className="text-sm text-[var(--red-base)]">{feedbackMessage}</p>}
+          <button type="submit" disabled={isSubmitting} className={`${buttonClass} bg-[var(--brand-base)] text-white hover:bg-[var(--brand-dark)] disabled:opacity-60`}>{isSubmitting ? "Aguarde..." : isRegistration ? "Cadastrar" : "Entrar"}</button>
         </form>
         <div className="my-7 flex items-center gap-3 text-xs text-[var(--gray-500)]">
           <span className="h-px flex-1 bg-[var(--gray-300)]" />ou<span className="h-px flex-1 bg-[var(--gray-300)]" />
         </div>
         <p className="mb-4 text-center text-sm text-[var(--gray-600)]">{isRegistration ? "Já tem uma conta?" : "Ainda não tem uma conta?"}</p>
-        <button type="button" onClick={switchAuthenticationScreen} className={`${buttonClass} border border-[var(--gray-300)] bg-white text-[var(--gray-700)] hover:bg-[var(--gray-100)]`}>
+        <button type="button" disabled={isSubmitting} onClick={switchAuthenticationScreen} className={`${buttonClass} border border-[var(--gray-300)] bg-white text-[var(--gray-700)] hover:bg-[var(--gray-100)] disabled:opacity-60`}>
           <Icon name={isRegistration ? "log-in" : "user-round-plus"} />{isRegistration ? "Fazer login" : "Criar conta"}
         </button>
       </section>

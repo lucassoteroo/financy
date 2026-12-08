@@ -2,11 +2,12 @@ import React, { useState } from "react";
 import NavigationBar, { type AppPage } from "../components/NavigationBar";
 import ProfileAvatar from "../components/ProfileAvatar";
 import { Icon } from "../components/Icon";
+import { getRequestErrorMessage } from "../services/graphql";
 
 interface ProfileScreenProps {
   name: string;
   email: string;
-  onSaveName: (name: string) => void;
+  onSaveName: (name: string) => Promise<void>;
   onLogout: () => void;
   onNavigate: (page: AppPage) => void;
 }
@@ -15,8 +16,9 @@ function ProfileScreen({ name, email, onSaveName, onLogout, onNavigate }: Profil
   const [editedName, setEditedName] = useState(name);
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [isError, setIsError] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
-  function saveProfile(event: React.FormEvent<HTMLFormElement>) {
+  async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmedName = editedName.trim();
     if (!trimmedName) {
@@ -24,10 +26,18 @@ function ProfileScreen({ name, email, onSaveName, onLogout, onNavigate }: Profil
       setFeedbackMessage("Informe seu nome completo.");
       return;
     }
-    onSaveName(trimmedName);
-    setEditedName(trimmedName);
-    setIsError(false);
-    setFeedbackMessage("Alterações salvas.");
+    setIsSaving(true);
+    try {
+      await onSaveName(trimmedName);
+      setEditedName(trimmedName);
+      setIsError(false);
+      setFeedbackMessage("Alterações salvas.");
+    } catch (error) {
+      setIsError(true);
+      setFeedbackMessage(getRequestErrorMessage(error));
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -51,7 +61,7 @@ function ProfileScreen({ name, email, onSaveName, onLogout, onNavigate }: Profil
               <p id="profile-email-description" className="text-xs text-[var(--gray-500)]">O e-mail não pode ser alterado</p>
             </div>
             {feedbackMessage && <p role={isError ? "alert" : "status"} className={`text-sm ${isError ? "text-[var(--red-base)]" : "text-[var(--brand-base)]"}`}>{feedbackMessage}</p>}
-            <button type="submit" className="h-12 w-full rounded-md bg-[var(--brand-base)] text-sm font-medium text-white hover:bg-[var(--brand-dark)]">Salvar alterações</button>
+            <button type="submit" disabled={isSaving} className="h-12 w-full rounded-md bg-[var(--brand-base)] text-sm font-medium text-white hover:bg-[var(--brand-dark)] disabled:opacity-60">{isSaving ? "Salvando..." : "Salvar alterações"}</button>
           </form>
           <button type="button" onClick={onLogout} className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-md border border-[var(--gray-300)] text-sm font-medium text-[var(--gray-700)] hover:bg-[var(--gray-100)]"><span className="text-[var(--red-base)]"><Icon name="log-out" /></span>Sair da conta</button>
         </section>
