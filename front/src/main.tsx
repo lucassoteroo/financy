@@ -7,14 +7,12 @@ function Application() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   return isAuthenticated
-    ? React.createElement(DashboardScreen, { onLogout: () => setIsAuthenticated(false) })
-    : React.createElement(AuthenticationScreen, { onLogin: () => setIsAuthenticated(true) });
+    ? <DashboardScreen onLogout={() => setIsAuthenticated(false)} />
+    : <AuthenticationScreen onLogin={() => setIsAuthenticated(true)} />;
 }
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
-  React.createElement(
-    React.StrictMode,
-    null,
-    React.createElement(Application),
-  ),
+  <React.StrictMode>
+    <Application />
+  </React.StrictMode>,
 );

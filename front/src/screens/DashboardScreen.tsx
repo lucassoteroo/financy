@@ -1,0 +1,71 @@
+import React from "react";
+import { Icon } from "../components/Icon";
+import { CategoryBadge, CategoryIcon, formatCurrency, SummaryCard } from "../components/DashboardElements";
+import NavigationBar from "../components/NavigationBar";
+import { dashboardCategories, dashboardTotals, dashboardTransactions } from "../data/dashboard";
+
+const unavailableActionClass = "flex items-center gap-1 text-sm font-medium text-[var(--brand-base)] disabled:cursor-not-allowed";
+
+interface DashboardScreenProps {
+  onLogout: () => void;
+}
+
+function DashboardScreen({ onLogout }: DashboardScreenProps) {
+  return (
+    <div className="min-h-screen bg-[var(--gray-100)] text-[var(--gray-800)]">
+      <NavigationBar onLogout={onLogout} />
+      <main className="mx-auto max-w-[1280px] px-4 py-8 sm:px-8 sm:py-12 lg:px-12">
+        <h1 className="sr-only">Dashboard</h1>
+        <section aria-label="Resumo financeiro" className="grid gap-4 md:grid-cols-3 md:gap-6">
+          {dashboardTotals.map((total) => (
+            <SummaryCard key={total.label} label={total.label} amount={total.amount} iconName={total.icon} iconColor={total.iconColor} />
+          ))}
+        </section>
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
+          <section className="overflow-hidden rounded-lg border border-[var(--gray-200)] bg-white" aria-labelledby="recent-transactions-title">
+            <div className="flex items-center justify-between gap-4 border-b border-[var(--gray-200)] px-6 py-5">
+              <h2 id="recent-transactions-title" className="text-xs font-medium uppercase text-[var(--gray-500)]">Transações recentes</h2>
+              <button type="button" disabled title="Disponível em breve" className={unavailableActionClass}>Ver todas <Icon name="chevron-right" /></button>
+            </div>
+            <ul>
+              {dashboardTransactions.map((transaction) => (
+                <li key={transaction.description} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--gray-200)] px-6 py-4 sm:flex-nowrap">
+                  <CategoryIcon iconName={transaction.icon} color={transaction.color} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium">{transaction.description}</p>
+                    <p className="mt-1 text-xs text-[var(--gray-500)]">{transaction.date}</p>
+                  </div>
+                  <div className="order-3 ml-14 sm:order-none sm:ml-0"><CategoryBadge name={transaction.category} color={transaction.color} /></div>
+                  <div className="ml-auto flex shrink-0 items-center gap-2 text-sm font-semibold">
+                    {transaction.amount > 0 ? "+" : "-"} {formatCurrency(Math.abs(transaction.amount))}
+                    <span className={transaction.amount > 0 ? "text-[var(--brand-base)]" : "text-[var(--red-base)]"}><Icon name={transaction.amount > 0 ? "circle-arrow-up" : "circle-arrow-down"} /></span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <button type="button" disabled title="Disponível em breve" className={`${unavailableActionClass} h-14 w-full justify-center`}><Icon name="plus" /> Nova transação</button>
+          </section>
+          <section className="overflow-hidden rounded-lg border border-[var(--gray-200)] bg-white" aria-labelledby="categories-title">
+            <div className="flex items-center justify-between gap-4 border-b border-[var(--gray-200)] px-6 py-5">
+              <h2 id="categories-title" className="text-xs font-medium uppercase text-[var(--gray-500)]">Categorias</h2>
+              <button type="button" disabled title="Disponível em breve" className={unavailableActionClass}>Gerenciar <Icon name="chevron-right" /></button>
+            </div>
+            <ul className="space-y-4 p-6">
+              {dashboardCategories.map((category) => (
+                <li key={category.name} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs">
+                  <CategoryBadge name={category.name} color={category.color} />
+                  <div className="ml-auto flex items-center gap-4">
+                    <span className="text-[var(--gray-500)]">{category.count} itens</span>
+                    <span className="font-semibold text-[var(--gray-800)]">{formatCurrency(category.amount)}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default DashboardScreen;
