@@ -4,9 +4,11 @@ const logoUrl = new URL("../assets/financy-logo.svg", import.meta.url).href;
 
 interface NavigationBarProps {
   onLogout: () => void;
+  activePage: "dashboard" | "transactions";
+  onNavigate: (page: "dashboard" | "transactions") => void;
 }
 
-function NavigationBar({ onLogout }: NavigationBarProps) {
+function NavigationBar({ onLogout, activePage, onNavigate }: NavigationBarProps) {
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
 
   return (
@@ -14,8 +16,8 @@ function NavigationBar({ onLogout }: NavigationBarProps) {
       <div className="mx-auto flex min-h-[72px] max-w-[1280px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-8 lg:px-12">
         <img src={logoUrl} alt="Financy" width={100} height={24} className="h-6 w-[100px]" />
         <nav aria-label="Navegação principal" className="order-3 flex w-full items-center justify-center gap-5 text-sm sm:order-none sm:w-auto sm:gap-6">
-          <span aria-current="page" className="font-semibold text-[var(--brand-base)]">Dashboard</span>
-          <button type="button" disabled title="Disponível em breve" className="text-[var(--gray-600)] disabled:cursor-not-allowed">Transações</button>
+          <button type="button" aria-current={activePage === "dashboard" ? "page" : undefined} onClick={() => onNavigate("dashboard")} className={activePage === "dashboard" ? "font-semibold text-[var(--brand-base)]" : "text-[var(--gray-600)]"}>Dashboard</button>
+          <button type="button" aria-current={activePage === "transactions" ? "page" : undefined} onClick={() => onNavigate("transactions")} className={activePage === "transactions" ? "font-semibold text-[var(--brand-base)]" : "text-[var(--gray-600)]"}>Transações</button>
           <button type="button" disabled title="Disponível em breve" className="text-[var(--gray-600)] disabled:cursor-not-allowed">Categorias</button>
         </nav>
         <div className="relative">

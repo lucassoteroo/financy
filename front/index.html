@@ -48,6 +48,20 @@
         --font-family: "Inter", sans-serif;
         font-family: var(--font-family);
       }
+
+      button:not(:disabled),
+      a[href],
+      select:not(:disabled),
+      input[type="checkbox"]:not(:disabled),
+      input[type="radio"]:not(:disabled) {
+        cursor: pointer;
+      }
+
+      button:disabled,
+      select:disabled,
+      input:disabled {
+        cursor: not-allowed;
+      }
     </style>
     <title>Financy</title>
   </head>
