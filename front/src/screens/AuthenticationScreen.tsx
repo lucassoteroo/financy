@@ -35,7 +35,7 @@ function InputField({ label, name, iconName, description, passwordToggle, ...inp
   );
 }
 
-function AuthenticationScreen({ onLogin }: { onLogin: () => void }) {
+function AuthenticationScreen({ onLogin }: { onLogin: (email: string) => void }) {
   const [isRegistration, setIsRegistration] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [email, setEmail] = useState(readRememberedEmail);
@@ -69,7 +69,7 @@ function AuthenticationScreen({ onLogin }: { onLogin: () => void }) {
       return;
     }
 
-    onLogin();
+    onLogin(email.trim());
   }
 
   const passwordToggleLabel = isPasswordVisible ? "Ocultar senha" : "Mostrar senha";

@@ -1,16 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
-import { transactionCategories, type Transaction } from "../data/transactions";
+import type { Transaction, TransactionCategory } from "../data/transactions";
 
 interface TransactionModalProps {
   transaction?: Transaction;
+  categories: TransactionCategory[];
   onClose: () => void;
   onSave: (transaction: Transaction) => void;
 }
 
 const inputClass = "h-12 w-full rounded-md border border-[var(--gray-300)] bg-white px-3 text-sm text-[var(--gray-800)] outline-none placeholder:text-[var(--gray-400)] focus:border-[var(--brand-base)] focus:ring-2 focus:ring-[var(--brand-base)]/15";
 
-function TransactionModal({ transaction, onClose, onSave }: TransactionModalProps) {
+function TransactionModal({ transaction, categories, onClose, onSave }: TransactionModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isIncome, setIsIncome] = useState(transaction ? transaction.amount > 0 : false);
   const [description, setDescription] = useState(transaction?.description ?? "");
@@ -78,7 +79,7 @@ function TransactionModal({ transaction, onClose, onSave }: TransactionModalProp
           <label htmlFor="transaction-category" className="block text-sm font-medium text-[var(--gray-700)]">Categoria</label>
           <select id="transaction-category" className={inputClass} value={category} onChange={(event) => setCategory(event.currentTarget.value)} required>
             <option value="">Selecione</option>
-            {transactionCategories.map((transactionCategory) => <option key={transactionCategory.name} value={transactionCategory.name}>{transactionCategory.name}</option>)}
+            {categories.map((transactionCategory) => <option key={transactionCategory.name} value={transactionCategory.name}>{transactionCategory.name}</option>)}
           </select>
         </div>
         {errorMessage && <p role="alert" className="text-sm text-[var(--red-base)]">{errorMessage}</p>}

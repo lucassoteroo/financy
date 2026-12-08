@@ -1,14 +1,18 @@
 import React, { useState } from "react";
+import ProfileAvatar from "./ProfileAvatar";
 
 const logoUrl = new URL("../assets/financy-logo.svg", import.meta.url).href;
 
+export type AppPage = "dashboard" | "transactions" | "categories" | "profile";
+
 interface NavigationBarProps {
   onLogout: () => void;
-  activePage: "dashboard" | "transactions";
-  onNavigate: (page: "dashboard" | "transactions") => void;
+  activePage: AppPage;
+  onNavigate: (page: AppPage) => void;
+  profileName: string;
 }
 
-function NavigationBar({ onLogout, activePage, onNavigate }: NavigationBarProps) {
+function NavigationBar({ onLogout, activePage, onNavigate, profileName }: NavigationBarProps) {
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
 
   return (
@@ -18,12 +22,13 @@ function NavigationBar({ onLogout, activePage, onNavigate }: NavigationBarProps)
         <nav aria-label="Navegação principal" className="order-3 flex w-full items-center justify-center gap-5 text-sm sm:order-none sm:w-auto sm:gap-6">
           <button type="button" aria-current={activePage === "dashboard" ? "page" : undefined} onClick={() => onNavigate("dashboard")} className={activePage === "dashboard" ? "font-semibold text-[var(--brand-base)]" : "text-[var(--gray-600)]"}>Dashboard</button>
           <button type="button" aria-current={activePage === "transactions" ? "page" : undefined} onClick={() => onNavigate("transactions")} className={activePage === "transactions" ? "font-semibold text-[var(--brand-base)]" : "text-[var(--gray-600)]"}>Transações</button>
-          <button type="button" disabled title="Disponível em breve" className="text-[var(--gray-600)] disabled:cursor-not-allowed">Categorias</button>
+          <button type="button" aria-current={activePage === "categories" ? "page" : undefined} onClick={() => onNavigate("categories")} className={activePage === "categories" ? "font-semibold text-[var(--brand-base)]" : "text-[var(--gray-600)]"}>Categorias</button>
         </nav>
         <div className="relative">
-          <button type="button" aria-label="Menu do perfil" aria-expanded={isProfileMenuOpen} onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)} className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--gray-300)] text-xs font-semibold text-[var(--gray-800)] focus-visible:outline-2 focus-visible:outline-[var(--brand-base)]">CT</button>
+          <button type="button" aria-label="Menu do perfil" aria-expanded={isProfileMenuOpen} onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)} className="rounded-full focus-visible:outline-2 focus-visible:outline-[var(--brand-base)]"><ProfileAvatar name={profileName} /></button>
           {isProfileMenuOpen && (
             <div className="absolute right-0 top-full z-10 mt-2 w-32 rounded-md border border-[var(--gray-200)] bg-white p-1 shadow-lg">
+              <button type="button" onClick={() => { setIsProfileMenuOpen(false); onNavigate("profile"); }} className="w-full rounded px-3 py-2 text-left text-sm hover:bg-[var(--gray-100)]">Meu perfil</button>
               <button type="button" onClick={onLogout} className="w-full rounded px-3 py-2 text-left text-sm hover:bg-[var(--gray-100)]">Sair</button>
             </div>
           )}

@@ -9,6 +9,7 @@ const colorClasses: Record<DashboardColor, string> = {
   orange: "bg-[var(--orange-light)] text-[var(--orange-dark)]",
   pink: "bg-[var(--pink-light)] text-[var(--pink-base)]",
   yellow: "bg-[var(--yellow-light)] text-[var(--yellow-dark)]",
+  red: "bg-[var(--red-light)] text-[var(--red-base)]",
 };
 
 export function formatCurrency(amount: number) {
